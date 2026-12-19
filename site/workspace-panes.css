@@ -1,0 +1,193 @@
+/* The controls belong to their pane. Only the graph and the reading surface scroll. */
+.pane-split{display:none}
+.workspace[data-mode=map]{
+  --handle-size:16px;
+  --box-floor:0px;
+  --box-cap:63%;
+  --graph-height:180px;
+  grid-template-rows:auto minmax(0,1fr) var(--handle-size) auto;
+}
+.workspace[data-mode=map] #map-view{
+  grid-template-rows:auto var(--graph-height) var(--handle-size) auto minmax(0,1fr);
+  grid-template-columns:minmax(0,1fr);
+}
+.map-project-bar{
+  min-width:0;min-height:41px;padding:6px 1px;gap:7px;
+  -webkit-user-select:none;user-select:none;
+}
+.map-project-bar .map-buttons{flex:0 1 auto;min-width:0;overflow:auto;scrollbar-width:none;gap:1px}
+.map-project-bar .map-buttons::-webkit-scrollbar{display:none}
+.map-project-bar .map-buttons .quiet-button{color:var(--mute);min-height:26px;gap:4px;flex:none;font-size:12px}
+.map-project-bar .map-buttons .quiet-button:hover{color:var(--accent)}
+.map-project-bar #map-dispatched{color:var(--accent)}
+.map-project-bar #map-zoom{flex:none;margin-inline-start:auto}
+#reset-panes{height:27px;width:27px;flex:none;border-radius:7px}
+.map-project-bar #map-drop-feedback{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map-project-bar:has(#map-zoom[hidden]) #reset-panes{margin-inline-start:auto}
+#map-view #map{border-radius:12px;isolation:isolate;background-color:var(--paper)}
+#map,#map *,#slots,#slots *,.pane-split,.map-actions{
+  -webkit-user-select:none;user-select:none;-webkit-user-drag:none;
+}
+#map[data-space-pan],#map[data-space-pan] *{cursor:grab}
+#map[data-panning],#map[data-panning] *{cursor:grabbing}
+html[data-dot-press],html[data-dot-press] *,html[data-resizing-panes],html[data-resizing-panes] *{
+  -webkit-user-select:none!important;user-select:none!important;
+}
+html[data-dot-press] #map *{cursor:grabbing!important}
+#map-view .map-actions{min-height:25px;min-width:0;gap:11px;justify-content:flex-start;padding:0 2px 6px}
+.pane-name{color:var(--ink);flex:none;font-size:13px;line-height:18px;font-weight:660}
+#map-description{font-size:11.5px;color:var(--mute);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#map-located{flex:none}
+.workspace[data-mode=map] .pane-split{
+  position:relative;display:flex;justify-content:center;align-items:center;
+  height:var(--handle-size);width:100%;cursor:row-resize;touch-action:none;outline:none;
+}
+.pane-split::before,.pane-split::after{position:absolute;content:"";border-radius:4px;pointer-events:none}
+.pane-split::before{height:1px;background:var(--line);inset-inline:0}
+.pane-split::after{height:4px;width:40px;background:color-mix(in srgb,var(--mute) 48%,var(--line));box-shadow:0 0 0 4px var(--bg)}
+.pane-split:is(:hover,:focus-visible,[data-moving])::before{background:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.pane-split:is(:hover,:focus-visible,[data-moving])::after{background:var(--accent);width:54px}
+.pane-split:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:5px}
+html[data-resizing-panes],html[data-resizing-panes] *{cursor:row-resize!important}
+#map-view .point-cards{
+  padding:0;gap:10px;grid-auto-rows:minmax(min-content,1fr);align-content:stretch;
+  border-radius:12px;min-width:0;overscroll-behavior:contain;
+}
+#map-view .point-cards>article{
+  border-color:color-mix(in srgb,var(--dot-color) 28%,var(--line));border-radius:12px;
+  background:color-mix(in srgb,var(--dot-color) 2.4%,var(--paper));
+  border-inline-start-width:1px;padding:13px 16px 11px;
+}
+.point-cards .point-origin{display:flex;align-items:baseline;gap:7px;font-size:12px;line-height:1.5}
+.point-cards .point-origin::before{
+  content:"";display:inline-block;flex:0 0 8px;height:8px;border-radius:50%;background:var(--dot-color)
+}
+#point-cards>article[data-origin=preview],#point-cards>article:only-child{grid-column:1/-1}
+#point-cards>article>h2{font-size:15px;line-height:1.5;margin:6px 0 7px;letter-spacing:0}
+#point-cards>article>p{line-height:1.65;font-size:13.5px;margin-block:5px}
+#point-cards>article>p strong{margin-inline-end:4px;font-weight:620}
+#point-cards details[open]{padding-bottom:4px}
+#point-cards details .rich-text{margin-top:4px;font-size:13.5px;line-height:1.65;color:var(--ink)}
+#point-cards article .quiet-button{margin-inline-start:-4px}
+#point-cards .point-origin+button{margin-inline-start:auto}
+
+#point-cards .message-files .file-tile{
+  display:flex;align-self:stretch;align-items:center;gap:8px;padding:5px 9px;min-height:45px;
+  background:var(--paper);border:1px solid var(--line);border-radius:9px;
+}
+#point-cards .message-files .image-preview{flex:none;min-width:0;min-height:0;width:50px;height:40px}
+#point-cards .message-files .image-preview img{width:100%;height:100%;object-fit:contain}
+#point-cards .message-files .file-info{line-height:1.35}
+#point-cards .message-files .file-action{margin-inline:0;min-height:24px}
+#point-cards>article[data-origin=preview]+article:last-child{grid-column:1/-1}
+
+/* Keep the shared chat editor's dimensions by default. Explicit resizing may
+   trade a line of input for more room to read. The footer always stays visible. */
+.workspace[data-mode=map] #composer{
+  display:flex;flex-direction:column;gap:4px;margin:0;min-height:var(--box-floor);
+  max-height:var(--box-cap);min-width:0;
+}
+.workspace[data-mode=map] #composer[data-manual]{height:var(--box-floor)}
+#composer .composer-overview{flex:none;padding:1px 4px;gap:10px;min-height:34px}
+#composer .composer-overview .slots{gap:9px}
+#composer .slot-group{grid-template-columns:32px;gap:0}
+#composer .slot-group:has(.slot-clear:not([hidden])){grid-template-columns:32px 22px;gap:3px}
+#composer #send-references{align-self:center}
+#composer .composer-overview .send-destination{font-size:12px;line-height:17px;color:var(--mute);font-weight:520}
+.workspace[data-mode=map] .composer-notices{flex:0 1 auto;min-height:21px;overflow-y:auto;overscroll-behavior:contain}
+#composer .composer-notices:has(#view-saved-reply:not([hidden])):not(:has(#send-live:not([hidden]))){
+  display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px;
+}
+#composer .composer-notices:has(#view-saved-reply:not([hidden])) :is(#composer-status,.continue-send-context){margin-block:0}
+.workspace[data-mode=map] .composer-card{
+  display:flex;flex-direction:column;flex:1 1 auto;min-height:0;border-radius:14px;
+}
+.workspace[data-mode=map] .composer-card>:not(textarea){flex:none}
+.workspace[data-mode=map] #draft{flex:1 1 auto;min-height:31px;min-block-size:31px}
+.workspace[data-mode=map] #composer:not([data-manual]) #draft{flex-basis:max(76px,var(--draft-content,76px))}
+.workspace[data-mode=map] #composer[data-manual] #draft{flex-basis:0;block-size:0!important;max-block-size:none}
+.workspace[data-mode=map] .composer-footer{margin-top:auto}
+#draft-files:not([hidden]){padding-block:1px}
+#draft-files .file-tile{padding:3px 7px;min-height:40px;gap:6px}
+#draft-files .image-preview{width:34px;height:32px}
+#draft-files .file-info{line-height:1.25}
+#draft-files .file-action{min-height:22px}
+@media(max-height:610px) {
+  .workspace[data-mode=map]{--handle-size:13px}
+  #composer .composer-overview{min-height:29px;padding-block:0}
+  .map-project-bar{padding-block:3px;min-height:34px}
+  #map-view .map-actions{min-height:20px;padding-block:0 2px}
+  #map-view .point-cards>article{padding:8px 10px}
+  #point-cards>article>h2{font-size:14px;margin-block:3px}
+}
+@media(max-width:800px){
+  .map-project-bar{gap:4px}
+  .map-project-bar .map-buttons .quiet-button{padding-inline:5px;font-size:11.5px}
+  #map-project-picker{padding-inline:6px;gap:4px}
+  #composer .composer-overview{gap:6px}
+  #composer .composer-overview .send-destination{font-size:11.5px}
+}
+@media(max-height:610px) {
+  /* Tiles already show completed additions. Keep the live region for VoiceOver. */
+  #composer #attachment-feedback[data-state=success]{
+    position:absolute;overflow:hidden;clip-path:inset(50%);white-space:nowrap;block-size:1px;inline-size:1px;
+  }
+  #composer .composer-card{padding-block:6px;gap:4px}
+  #composer .continue-send-context{gap:2px;margin-block:0}
+  #composer .continue-send-context button{min-height:22px;padding:2px 5px;line-height:16px}
+  #composer .continue-send-context:has(#continuation-create:not([hidden])) #continue-send-hint{flex-basis:100%}
+  #composer .composer-notices #composer-status[data-state]{margin-block:0}
+  .workspace[data-mode=map] .composer-notices{flex-shrink:0;max-height:66px}
+}
+@media(min-height:611px) {
+  #composer .composer-card{padding-block:8px 6px}
+  #composer .composer-overview{min-height:32px}
+}
+
+/* Keep the pointer overlay outside every scrollable or transformed pane. */
+.drag-ghost{
+  position:fixed;inset:0 auto auto 0;z-index:1001;width:24px;height:24px;
+  pointer-events:none;will-change:transform;overflow:visible;
+}
+.drag-ghost>span{
+  position:absolute;width:100%;height:100%;border-radius:50%;background-color:var(--dot-color);
+  box-shadow:0 0 0 2px var(--paper),0 0 0 3px color-mix(in srgb,var(--dot-color) 65%,transparent),
+    0 4px 10px #11183055,0 0 0 7px color-mix(in srgb,var(--dot-color) 12%,transparent);
+}
+#composer .socket{
+  position:relative;width:30px;height:30px;border-width:1.5px;overflow:visible;
+  background-color:var(--paper);color:var(--paper);transition:none;
+}
+#composer .socket:not([data-filled],[data-peek]){
+  border-color:color-mix(in srgb,var(--mute) 55%,var(--line));box-shadow:none;
+}
+#composer .socket:not([data-filled],[data-peek]):hover{border-color:var(--accent);background-color:var(--accent-wash)}
+#composer .socket>span,#composer .socket>i{
+  display:none;place-items:center;pointer-events:none;border-radius:50%;width:22px;height:22px;
+  background-color:var(--dot-color);
+}
+#composer .socket:is([data-filled],[data-peek])>span{display:grid}
+#composer .socket:is([data-filled],[data-peek]){
+  border-style:solid;border-color:color-mix(in srgb,var(--dot-color) 50%,var(--line));
+}
+#composer .socket:is([data-filled],[data-peek])[aria-pressed=true]{border-color:var(--dot-color)}
+#composer .socket>span>.ui-icon{display:none}
+#composer .socket[data-peek]:not([data-filled])>span>.ui-icon{display:block;width:16px;height:16px;stroke-width:2.3}
+#composer .socket[data-peek][data-filled]>i{
+  display:grid;position:absolute;bottom:-3px;right:-4px;width:16px;height:16px;
+  background-color:var(--peek-color);box-shadow:0 0 0 2px var(--paper);
+}
+#composer .socket>i>.ui-icon{width:13px;height:13px;stroke-width:2.4}
+#composer .socket[data-lifted]>span{opacity:.22}
+html[data-dot-drag] #composer #slots .socket{
+  border-color:var(--carry-color);
+  background:color-mix(in srgb,var(--carry-color) 9%,var(--paper));
+}
+html[data-dot-drag] #composer #slots .socket[data-drop]{
+  border-style:solid;background:color-mix(in srgb,var(--carry-color) 38%,var(--paper));
+  box-shadow:0 0 0 1px var(--carry-color),0 0 0 6px color-mix(in srgb,var(--carry-color) 22%,transparent);
+}
+@media(max-height:610px){
+  #composer .socket{width:26px;height:26px}
+  #composer .socket>span{width:20px;height:20px}
+}

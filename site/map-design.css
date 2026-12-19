@@ -1,0 +1,296 @@
+/* Keep the viewing and sending surfaces independent. All map controls share the
+   same system font, outline, focus and light/dark palettes. */
+:root[data-map-mode]{
+  --paper:#fff;--bg:#f7f8fb;--sidebar:#eff1f6;--ink:#202737;--mute:#616b7e;
+  --line:#dce1ea;--active:#e8ecf5;--control:#f0f2f7;--hover:#e6eaf3;
+  --accent:#365cc6;--accent-wash:#e9efff;--action:#365fdd;--focus:#4776ea;--on-action:#fff;
+  --map-paper:#fcfdff;--map-dot:#dfe5ef;--fine:#e7eaf1;--secondary:#404c61;
+  --shadow:0 2px 5px #17234305,0 8px 22px #17234306;
+  --overlay-shadow:0 3px 10px #17234312,0 14px 44px #1723431a;
+  -webkit-font-smoothing:antialiased;
+}
+@media(prefers-color-scheme:dark){
+  :root[data-map-mode]{
+    --paper:#222631;--bg:#191c24;--sidebar:#151820;--ink:#f2f4fa;--mute:#a6b0c4;
+    --line:#353b4a;--active:#303644;--control:#2c313e;--hover:#373d50;
+    --accent:#a5bfff;--accent-wash:#2d3957;--focus:#9cb6ff;--action:#5378e7;--on-action:#fff;
+    --map-paper:#1f2430;--map-dot:#343d4e;--fine:#323947;--secondary:#c5ccdc;
+    --shadow:0 1px 7px #0001,0 12px 26px #0001;--overlay-shadow:0 6px 32px #0005;
+  }
+}
+[data-map-mode] .sidebar{--row-picked:color-mix(in srgb,var(--accent) 10%,var(--sidebar))}
+[data-map-mode] .sidebar-row{font-weight:430}
+[data-map-mode] .sidebar-row[aria-current=true]{font-weight:580}
+[data-map-mode] .where strong{font-size:14px;font-weight:640}
+[data-map-mode] .where-label span{font-size:12px;font-weight:400}
+[data-map-mode] .switcher{background:var(--active);border-radius:10px}
+[data-map-mode] .switcher button{font-size:13px;font-weight:500}
+[data-map-mode] .switcher button[aria-pressed=true]{color:var(--accent);background:var(--paper);border-color:transparent;box-shadow:0 1px 4px #1829481c}
+[data-map-mode] .titlebar{background:var(--paper);border-color:var(--line)}
+/* Canvas controls and project information */
+#map-view .map-project-bar{padding:9px 1px 8px;gap:10px;min-height:46px}
+#map-view #map-project-picker,#map-view #map-zoom{
+  background:var(--paper);border:1px solid var(--line);border-radius:9px;box-shadow:0 1px 2px #24355006;
+}
+#map-view #map-project-picker{min-height:30px;font-weight:540;font-size:12.5px;gap:7px;padding-inline:10px}
+#map-view #map-project-picker:hover{background:var(--accent-wash)}
+#map-view #map-project-picker>.ui-icon{width:16px;height:16px;color:var(--accent)}
+#map-view #map-project-count{display:inline-grid;place-content:center;min-width:17px;height:17px;padding:0 4px;background:var(--active);color:var(--secondary);border-radius:5px;font-size:11px}
+#map-view #map-counts{font-size:12px;font-weight:450;color:var(--mute);white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
+#map-view #map-counts:empty{display:none}
+#map-zoom button:hover:not(:disabled),#map-view #reset-panes:hover{background:var(--accent-wash);color:var(--accent)}
+#map-view #map{
+  --paper:var(--map-paper);
+  background:radial-gradient(circle at 1px 1px,var(--map-dot) .45px,transparent .93px) 12px 10px / 20px 20px,var(--map-paper);
+  border:1px solid var(--line);border-radius:15px;
+  box-shadow:0 1px 3px #17234305,inset 0 1px 2px #17234303;
+}
+#map-view #map:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+#map .map-project-label{
+  display:flex;align-items:center;gap:6px;line-height:19px;font-size:12px;font-weight:530;letter-spacing:.01em;
+  color:var(--mute);max-width:64%;padding-inline-end:4px;
+}
+#map .map-project-label[data-suppressed]{display:none}
+#map .map-project-label .ui-icon{width:15px;height:15px;stroke-width:1.8;flex:none}
+#map .map-project-label span,#map .lane-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#map .lane-title{
+  min-height:24px;line-height:24px;font-size:13.5px;font-weight:570;text-align:left;
+  border-radius:7px;padding:0 7px 0 17px;letter-spacing:.005em;color:var(--ink);
+}
+#map .lane-title::after{position:absolute;content:"";left:3px;top:5px;width:4px;height:14px;border-radius:3px;background:var(--dot-color)}
+#map .lane-title[data-removable]:is(:hover,:focus-visible,[data-selected]){background:color-mix(in srgb,var(--dot-color) 10%,var(--map-paper));color:var(--dot-color)}
+#map .lane-title[data-overline]{font-size:12px;min-height:16px;line-height:16px}
+#map .lane-title[data-overline]::after{height:11px;top:3px}
+#map .lane-note{position:absolute;display:block;line-height:20px;color:var(--mute);font-size:12.5px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#map #map-empty{gap:12px;font-size:13px}
+#map #map-empty-pick{background:var(--accent-wash);color:var(--accent);font-size:13px;border-radius:9px;min-height:34px;padding-inline:12px}
+#map #map-empty-pick:hover{background:var(--active)}
+#tooltip{background:var(--paper);color:var(--ink);border:1px solid var(--line);box-shadow:var(--overlay-shadow);border-radius:12px}
+/* Reading pane */
+#map-view .map-actions{gap:12px;min-height:31px;padding:0 3px 6px}
+#map-view .pane-name{display:flex;align-items:center;gap:6px;font-weight:620;font-size:13.5px}
+#map-view .pane-name .ui-icon{color:var(--mute);width:16px;height:16px}
+#map-view #map-description{font-size:12px;font-weight:400}
+#map-view #map-index{margin-left:auto;font-size:12.5px;font-weight:490;padding:3px 5px;gap:5px;color:var(--accent)}
+#map-index kbd{font:11px -apple-system,BlinkMacSystemFont,sans-serif;background:var(--paper);border:1px solid var(--line);border-radius:5px;color:var(--mute);padding:2px 4px}
+[data-map-mode] .pane-split::before{background:transparent}
+[data-map-mode] .pane-split::after{width:36px;height:3px;background:color-mix(in srgb,var(--mute) 30%,var(--line));box-shadow:none}
+[data-map-mode] .pane-split:is(:hover,:focus-visible,[data-moving])::before{background:color-mix(in srgb,var(--accent) 40%,var(--line))}
+[data-map-mode] .pane-split:is(:hover,:focus-visible,[data-moving])::after{background:var(--accent);width:52px}
+#map-view #point-cards{border-radius:15px;gap:12px}
+#map-view #point-cards>article{
+  background:var(--paper);border-radius:15px;border:1px solid var(--fine);
+  padding:17px 20px 12px;color:var(--ink);box-shadow:0 2px 8px #1c305004;min-width:0;
+}
+#point-cards .point-origin{display:flex;align-items:center;gap:9px;min-height:22px;color:var(--dot-color);font-size:12px;line-height:18px;font-weight:500}
+#point-cards .point-origin::before{width:7px;height:7px;flex-basis:7px}
+#point-cards .origin-kind{font-weight:580;flex:none}
+#point-cards .origin-path{font-weight:440;color:var(--mute);border-inline-start:1px solid var(--line);padding-inline-start:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#point-cards .origin-state{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;margin-inline-start:auto}
+#point-cards>article>h2{font-size:17px;line-height:1.52;letter-spacing:.005em;font-weight:620;margin:11px 0 9px;color:var(--ink);overflow-wrap:anywhere}
+#point-cards>article>p{font-size:14.5px;line-height:1.68;color:var(--secondary);font-weight:410;margin-block:10px 7px}
+#point-cards>article>p strong{font-size:12.5px;color:var(--mute);margin-inline-end:8px;font-weight:540}
+#point-cards>article>details{font-size:12.5px;color:var(--secondary);margin:3px 0 6px}
+#point-cards>article>details>summary::-webkit-details-marker{display:none}
+#point-cards>article>details>summary::before{
+  content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;
+  transform:rotate(-45deg);margin:0 4px 1px 1px;flex:none;
+}
+#point-cards>article>details[open]>summary::before{transform:rotate(45deg);margin-bottom:3px}
+#point-cards>article>details>summary{display:flex;align-items:center;gap:5px;list-style:none;width:max-content;max-width:100%;font-size:12.5px;padding:4px 0;font-weight:460;color:var(--accent)}
+#point-cards>article>details>summary:hover{text-decoration:underline}
+#point-cards .turn-tools{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+#map-view #point-cards>article{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;align-items:center;
+  container:turn / inline-size;
+}
+#point-cards>article>*{grid-column:1/-1}
+#point-cards>article>.point-origin{grid-column:1;grid-row:1}
+#point-cards>article>.turn-tools{grid-column:2;grid-row:1;margin-left:14px}
+#point-cards>article .turn-tools .quiet-button{white-space:nowrap}
+#point-cards .origin-state:empty,#point-cards .origin-path:empty{display:none}
+#point-cards .message-files .image-preview.micro-image{display:grid;place-items:center;background:var(--active);color:var(--accent)}
+#point-cards .message-files .image-preview.micro-image img{width:1px;height:1px;position:absolute}
+#point-cards .message-files .image-preview.micro-image .ui-icon{width:22px;height:22px}
+#point-cards .message-files .file-tile>.ui-icon{height:24px;width:24px;color:var(--accent)}
+#point-cards .turn-tools button.turn-bookmark[aria-pressed=true] .ui-icon{fill:currentColor}
+@container turn (max-width:530px){
+  #point-cards>article .turn-tools .quiet-button:is(button,a){font-size:0;gap:0;min-width:26px;height:26px;padding:4px}
+  #point-cards>article .turn-tools .quiet-button .ui-icon{height:16px;width:16px}
+  #point-cards>article>.turn-tools{gap:3px;margin-left:7px}
+  #point-cards>article>h2{font-size:15.5px;margin:7px 0}
+  #point-cards>article>p{font-size:14px;margin-block:7px 4px}
+}
+#point-cards>article .turn-tools .quiet-button{display:inline-flex;align-items:center;gap:5px;margin:0;padding:4px 6px;min-height:26px;font-size:12px;color:var(--mute);font-weight:460}
+#point-cards .turn-tools .quiet-button:first-child{margin-inline-start:-6px}
+#point-cards .turn-tools .quiet-button .ui-icon{width:15px;height:15px}
+#point-cards>article .turn-tools .quiet-button:is(:hover,[aria-pressed=true]){color:var(--accent);background:var(--accent-wash)}
+#point-cards>article .message-files .file-tile{border:1px solid var(--fine);background:var(--bg);border-radius:10px;box-shadow:none;gap:9px;font-size:12px}
+#point-cards>article .file-info strong{font-weight:530}
+#point-cards .message-files{gap:8px}
+#point-cards .bookmark-note{border-color:var(--dot-color);background:color-mix(in srgb,var(--dot-color) 6%,var(--paper))}
+#point-cards .map-found-actions{gap:6px}
+#point-cards .map-found-actions button{padding-inline:9px;background:var(--accent-wash)}
+/* Identify the recipient independently of the preview. */
+[data-map-mode] #composer .composer-overview{gap:11px;padding-inline:4px}
+[data-map-mode] #composer .slots{gap:8px}
+[data-map-mode] #composer .socket:not([data-filled],[data-peek]){
+  background:var(--paper);border:1.5px dashed color-mix(in srgb,var(--mute) 52%,var(--line));
+}
+[data-map-mode] #composer .socket:not([data-filled],[data-peek]):hover{border-color:var(--accent);background:var(--accent-wash)}
+[data-map-mode] #composer .send-destination{display:flex;align-items:center;min-width:0;overflow:hidden;line-height:20px;font-size:12px;font-weight:400;white-space:nowrap}
+[data-map-mode] #composer .send-destination::before{content:"发给";color:var(--mute);flex:none;padding-right:6px;font-weight:430}
+#send-destination strong{min-width:0;max-width:52%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:var(--ink);font-weight:580}
+#send-destination span{min-width:0;flex:1 1 0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:var(--mute)}
+[data-map-mode] #composer .composer-card{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+[data-map-mode] #composer .composer-card:focus-within{border-color:color-mix(in srgb,var(--focus) 54%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 9%,transparent)}
+[data-map-mode] #composer #send{border-radius:11px;box-shadow:0 2px 4px #1431841a}
+[data-map-mode] #composer #send:disabled{box-shadow:none}
+[data-map-mode] #composer .model-picker select{background-color:var(--bg);border-color:var(--fine);font-weight:450}
+[data-map-mode] #composer .model-picker label{font-weight:420}
+[data-map-mode] #composer .slot-clear{background:transparent;color:var(--mute)}
+[data-map-mode] #composer .slot-clear:hover{background:var(--active);color:var(--ink)}
+@media(max-width:910px){
+  #map-view #map-counts,#map-index kbd{display:none}
+  #map-view .map-project-bar{gap:5px}
+  #map-view #map-project-picker{font-size:12px;padding-inline:7px;gap:5px}
+  #map-view .map-actions{gap:8px}
+  #map-view #map-description{font-size:11.5px}
+  [data-map-mode] #composer .composer-overview{gap:7px}
+}
+@media(max-width:760px){
+  #map-view #map-description{font-size:11px}
+  #map-view #map-index{font-size:12px;gap:3px}
+  #map-view .pane-name .ui-icon{display:none}
+  #map-view .pane-name{font-size:13px}
+  #map-view #point-cards>article{padding-inline:13px}
+  [data-map-mode] #composer .send-destination{font-size:11.5px}
+  #send-destination strong{max-width:64%}
+}
+@media(max-height:610px){
+  #map-view .map-project-bar{padding-block:3px;min-height:34px}
+  #map-view .map-actions{min-height:22px;padding-block:0}
+  #map-view #map-index{min-height:22px;padding-block:2px}
+  #map-view #point-cards>article{padding:7px 12px 8px;border-radius:11px}
+  #point-cards>article>h2{margin:1px 0;font-size:14px}
+  #point-cards>article>.turn-tools{min-height:18px}
+  #point-cards>article .turn-tools .quiet-button:is(button,a){min-height:20px;height:20px}
+  #point-cards .point-origin{font-size:11.5px;min-height:17px}
+  #point-cards>article>p{margin-block:4px;font-size:13px}
+}
+@media(prefers-contrast:more){
+  #map-view #map{background:var(--map-paper)}
+  #map-view #point-cards>article,#map-view #map,[data-map-mode] #composer .composer-card{border-color:var(--mute)}
+}
+/* Map appearance is local and reversible. No presentation option changes the
+   selected turn, the two references or the thread that receives the draft. */
+#map-view #map[data-no-grid]{background:var(--map-paper)}
+#map-labels[data-no-notes] .lane-note,#map-labels:is([data-small-names],[data-trim-heading]) .map-project-label{display:none}
+#map-view #point-cards>article[data-recipient]{
+  border-color:color-mix(in srgb,var(--dot-color) 33%,var(--line));
+  background:color-mix(in srgb,var(--dot-color) 1.6%,var(--paper));
+}
+#map-view #point-cards>article[data-recipient] .origin-kind{color:var(--dot-color)}
+[data-map-mode] #send-destination strong{color:var(--recipient,var(--ink));font-weight:610}
+@media(max-width:760px){
+  [data-map-mode] #send-destination strong{max-width:85%}
+}
+/* The sidebar changes the usable width without changing the window width.
+   Two 294px cards and a 12px gutter fit from 600px onwards. */
+#map-view #point-cards{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+@container reader (min-width:600px){
+  /* When only one slot is occupied, the inspected round uses the other
+     column. Keep the actual slot on its own side. Three cards keep the full
+     preview row, followed by the two references. */
+  #point-cards>article[data-origin=preview]:first-child:nth-last-child(2),
+  #point-cards>article[data-origin=preview]+article:last-child{grid-column:auto}
+  #point-cards>article[data-origin=preview]:has(+article[data-origin=left]:last-child){order:1}
+}
+[data-map-mode] #composer .send-destination[data-slot-side]::before{
+  content:attr(data-slot-side) " · 发给";
+}
+#point-cards .point-origin:has(.origin-path:empty) .origin-state{margin-inline-start:0}
+#point-cards>article:is([data-origin=left],[data-origin=right]) .point-origin::before,
+#composer .socket[data-filled]>span::before{
+  display:grid;place-items:center;color:var(--map-paper);
+  font-weight:680;font-size:13px;font-variant-numeric:tabular-nums;line-height:1;
+}
+#point-cards>article:is([data-origin=left],[data-origin=right]) .point-origin::before{
+  width:15px;flex-basis:15px;height:15px;font-size:10.5px;
+}
+#point-cards>article[data-origin=left] .point-origin::before,
+#composer .socket[data-filled][data-slot="0"]>span::before{content:"1"}
+#point-cards>article[data-origin=right] .point-origin::before,
+#composer .socket[data-filled][data-slot="1"]>span::before{content:"2"}
+#point-cards>article[data-recipient] .point-origin::before{
+  outline:1px solid var(--dot-color);outline-offset:2px;
+}
+@container reader (max-width:599.98px){
+  #map-view #point-cards>article{grid-column:1/-1}
+  #map-view #point-cards>article[data-reading]{order:-1}
+}
+#map-labels[data-small-names] .lane-title{font-size:11px;min-height:16px;line-height:16px;padding-inline:11px 1px}
+#map-labels[data-small-names] .lane-title::after{top:3px;height:10px;width:3px;left:2px}
+#map-labels .lane-title[data-viewing]{color:var(--dot-color);font-weight:630}
+#map-labels .lane-note[data-viewing]{color:var(--secondary)}
+#map-appearance{position:relative;flex:none;padding:0;margin:0}
+#map-appearance summary{list-style:none;width:28px;height:28px;border-radius:7px;cursor:default}
+#map-appearance summary::-webkit-details-marker{display:none}
+#map-appearance summary .ui-icon{height:18px;width:18px}
+#map-appearance[open] summary{background:var(--accent-wash);color:var(--accent)}
+#map-appearance-options{
+  position:absolute;z-index:14;top:calc(100% + 5px);right:0;padding:7px;
+  background:var(--paper);border:1px solid var(--line);border-radius:13px;box-shadow:var(--overlay-shadow);
+  width:212px;font-size:13px;color:var(--ink);-webkit-user-select:none;user-select:none;
+}
+#map-appearance .appearance-head{display:flex;align-items:center;justify-content:space-between;padding:1px 4px 5px 9px;margin-bottom:4px;border-bottom:1px solid var(--fine)}
+#map-appearance strong{font-size:12.5px;font-weight:620}
+#map-look-default{font-size:12px;font-weight:440;min-height:24px}
+#map-appearance label{display:flex;align-items:center;justify-content:space-between;gap:9px;border-radius:7px;padding:7px 9px;font-size:13px;line-height:19px;cursor:default}
+#map-appearance label:hover{background:var(--bg)}
+#map-appearance input{appearance:none;-webkit-appearance:none;position:relative;flex:none;order:1;width:29px;height:17px;margin:0;border-radius:10px;border:0;background:color-mix(in srgb,var(--mute) 45%,var(--line))}
+#map-appearance input:checked{background:var(--action)}
+#map-appearance input::after{position:absolute;content:"";inset:2px auto auto 2px;border-radius:50%;width:13px;height:13px;background:white;box-shadow:0 1px 3px #14203a2f}
+#map-appearance input:checked::after{transform:translateX(12px)}
+#map-appearance input:focus-visible{outline:2px solid var(--focus)}
+@media(prefers-reduced-motion:no-preference){
+  #map-appearance input::after{transition:transform .14s ease-out}
+  #map-appearance input{transition:background-color .14s ease-out}
+}
+@media(max-width:890px){
+  #map-view .map-project-bar{gap:4px}
+  #map-view #map-zoom-fit span{display:none}
+  #map-view #map-zoom #map-zoom-fit{padding-inline:5px}
+  #map-view #map-zoom button{width:24px}
+  #map-view #map-zoom #map-zoom-reset{width:39px}
+  #map-view #map-project-picker{padding-inline:6px;gap:4px}
+}
+@media(max-height:530px){
+  #map-appearance-options{padding:5px;max-height:170px;overflow:auto}
+  #map-appearance label{padding-block:5px}
+  #map-appearance .appearance-head{padding-block:0 3px}
+}
+#map-view #point-cards{container:reader/size}
+#point-cards[data-empty-map]:empty::after{
+  content:"选一条聊天后，单击圆点就能在这里查看原话与回复。";grid-column:1/-1;
+  color:var(--mute);font-size:13px;text-align:center;align-self:center;margin:0 16px;
+}
+@container reader (max-height:62px){
+  #map-view #point-cards>article{grid-template-columns:auto minmax(0,1fr) auto;padding:4px 10px 7px;align-content:start}
+  #point-cards>article>.point-origin{grid-column:1;grid-row:1;gap:6px;min-height:20px}
+  #point-cards>article>.point-origin :is(.origin-state,.origin-path){display:none}
+  #point-cards>article>h2{grid-column:2;grid-row:1;margin:0 4px 0 9px;font-size:13px;line-height:20px;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+  #point-cards>article>.turn-tools{grid-column:3;grid-row:1;margin-left:4px}
+  #point-cards>article .turn-tools .quiet-button:is(button,a){font-size:0;gap:0;min-height:21px;height:21px;padding:3px}
+  #point-cards>article>p{margin-top:6px}
+}
+[data-map-mode] dialog{border:1px solid var(--line);background:var(--paper);color:var(--ink);box-shadow:var(--overlay-shadow)}
+[data-map-mode] dialog::backdrop{background:rgb(12 21 39 / .25)}
+[data-map-mode] dialog h2{font-weight:620;letter-spacing:.005em}
+[data-map-mode] dialog .quiet-button{font-weight:480}
+[data-map-mode] #map-sets-list article+article{border-color:var(--fine)}
+[data-map-mode] #map-sets-list strong{color:var(--ink);font-weight:560}
+[data-map-mode] #map-sets .map-set-apply{border-radius:8px;font-weight:530}
+[data-map-mode] section .map-found-actions{gap:5px}

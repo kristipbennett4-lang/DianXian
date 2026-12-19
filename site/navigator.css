@@ -1,0 +1,114 @@
+/* Navigation and annotations are local views. Keep the canvas controls compact. */
+#navigate-turns{display:none}
+.sidebar-collapsed #navigate-turns{display:inline-flex}
+#map-index{margin-inline-start:auto;font-size:11.5px;height:20px;min-height:20px;padding:0 5px;flex:none;gap:4px}
+#map-index .ui-icon{width:14px;height:14px}
+#navigator,#bookmark-dialog{
+  color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:var(--overlay-shadow);
+  padding:0;overflow:hidden;max-width:calc(100vw - 34px);max-height:calc(100vh - 32px);margin:auto;
+}
+#navigator::backdrop,#bookmark-dialog::backdrop{background:rgb(22 24 32 / .22);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+#navigator[open]{width:812px;height:568px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+:is(#navigator,#bookmark-dialog) header,:is(#navigator,#bookmark-dialog) footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+:is(#navigator,#bookmark-dialog) header{padding:14px 17px 13px 20px}
+:is(#navigator,#bookmark-dialog) h2{margin:0;font-size:15px;display:flex;align-items:center;gap:8px;font-weight:680}
+:is(#navigator,#bookmark-dialog) h2 .ui-icon{width:20px;height:20px;color:var(--accent)}
+#navigator nav{display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--control)}
+#navigator nav button{display:flex;gap:6px;align-items:center;justify-content:center;padding:6px 13px;line-height:17px;background:transparent;color:var(--mute);border:0;border-radius:8px;font-size:12.5px}
+#navigator nav button span{font-variant-numeric:tabular-nums;font-size:11px}
+#navigator nav button[aria-pressed=true]{background:var(--paper);color:var(--accent);font-weight:650;box-shadow:0 1px 3px #15162120}
+#navigator nav button:hover{color:var(--accent)}
+.nav-search{margin:0 20px 15px;display:flex;align-items:center;gap:9px;padding:5px 6px 5px 12px;border-radius:11px;border:1px solid var(--line);background:var(--bg)}
+.nav-search:focus-within{border-color:var(--focus);box-shadow:0 0 0 2px var(--accent-wash)}
+.nav-search label{color:var(--mute)}
+#navigator-query{border:0;background:transparent;padding:0;outline:none;font-size:14px;height:30px;flex:1;min-width:0}
+#navigator-filter{padding:5px 25px 5px 10px;border-radius:7px;font-size:12px;color:var(--ink)}
+.nav-body{display:grid;grid-template-columns:minmax(0,39%) minmax(0,1fr);overflow:hidden;border-block:1px solid var(--line)}
+.nav-list,.nav-side{display:flex;flex-direction:column;min-height:0;min-width:0}
+.nav-list{background:var(--bg);border-inline-end:1px solid var(--line)}
+#navigator-count{padding:13px 20px 7px;font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+#navigator-list,#navigator-detail{overscroll-behavior:contain;overflow:auto;flex:1;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#navigator-list{padding:0 9px 9px}
+.nav-result{display:grid;align-content:center;padding:10px 11px;border-radius:10px;cursor:pointer;color:var(--ink);gap:4px;margin-block:2px}
+.nav-result-heading{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:11.5px;min-width:0}
+.nav-result-heading i{width:8px;height:8px;background:var(--route,var(--accent));border-radius:50%;flex:none}
+.nav-result-heading .ui-icon{width:14px;height:14px;color:var(--route,var(--accent))}
+.nav-result-heading span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-result-heading em{font-weight:580;font-style:normal;font-size:11px;color:var(--accent)}
+.nav-result strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.52;font-size:13px;font-weight:540}
+.nav-result:hover{background:var(--hover)}
+.nav-result[aria-selected=true]{background:var(--accent-wash);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 16%,transparent)}
+.nav-result[aria-selected=true] strong{color:var(--accent);font-weight:640}
+#navigator-detail{padding:21px 24px;outline-offset:-3px;word-break:break-word;overflow-wrap:anywhere}
+.nav-path,.nav-facts,.nav-empty{font-size:12px;color:var(--mute)}
+.nav-path{color:var(--accent);font-weight:560}
+#navigator-detail>h3{margin:8px 0 6px;font-weight:660;line-height:1.43;font-size:18px;letter-spacing:-.2px}
+.nav-part{margin-top:19px}
+.nav-part>h4{margin:0 0 5px;font-size:12px;color:var(--mute);font-weight:600}
+.nav-text{line-height:1.75;font-size:13.5px;-webkit-user-select:text;user-select:text}
+.nav-text:not(.rich-text){white-space:pre-wrap}
+.nav-text.rich-text>:first-child{margin-top:0}
+#navigator mark{background:color-mix(in srgb,#ffbf27 38%,transparent);color:inherit;border-radius:3px}
+.nav-empty{padding:22px 14px;text-align:center;line-height:1.65}
+#navigator-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 20px;border-top:1px solid var(--line)}
+#navigator-actions:empty{display:none}
+#navigator-actions .send,#bookmark-save{margin-inline-start:auto}
+#navigator footer{padding:11px 20px;font-size:11.5px;color:var(--mute);min-height:39px}
+.nav-keys{white-space:nowrap;font-size:11px}
+#bookmark-dialog{width:430px}
+#bookmark-form{display:flex;flex-direction:column;padding:0 22px 18px;width:100%;gap:0}
+#bookmark-form header{padding:15px 0 5px}
+#bookmark-form p{color:var(--mute);font-size:12px;margin:0 0 16px;overflow-wrap:anywhere}
+#bookmark-form label{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:560;margin-bottom:6px}
+#bookmark-form :is(input[type=text],textarea){font:inherit;line-height:1.6;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:7px 10px;margin-bottom:14px;resize:none}
+#bookmark-form #bookmark-remove{color:var(--mute)}
+#bookmark-form #bookmark-remove:hover{color:var(--ink);background:var(--hover)}
+.turn-bookmark[aria-pressed=true] .ui-icon{fill:currentColor;color:var(--accent)}
+#point-cards>article button.turn-bookmark{margin-inline:7px auto;font-size:12px}
+#point-cards .turn-bookmark .ui-icon{width:14px;height:14px}
+#point-cards>article button.lane-earlier{margin-inline-start:7px;font-size:12px}
+#point-cards .bookmark-note{display:block;border-inline-start:2px solid var(--accent);background:var(--accent-wash);color:var(--ink);font-size:12.5px;padding:6px 10px;margin:7px 0 9px;border-radius:0 7px 7px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#point-cards .bookmark-note strong{display:block;margin:0;color:var(--accent);font-weight:620}
+#tooltip strong,#tooltip span{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:4}
+#tooltip span{-webkit-line-clamp:5}
+#map .dot:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+@media(max-width:720px),(max-height:555px){
+  #navigator nav button{padding:5px 9px}
+  #navigator header{padding:9px 12px 8px 15px}
+  .nav-search{margin:0 14px 9px;padding-block:3px}
+  #navigator-detail{padding:14px 17px}
+  #navigator footer{padding:7px 15px;min-height:30px}
+  #navigator-actions{padding:8px 12px}
+  #navigator-detail>h3{font-size:16px}
+  .nav-part{margin-top:13px}
+  #bookmark-form{padding:0 18px 12px}
+  #bookmark-form header{padding:9px 0 3px}
+  #bookmark-form textarea{height:84px}
+  #bookmark-form p{margin-bottom:8px}
+}
+
+#map-sets-open{margin-inline-start:auto}
+#map-sets{width:510px;max-height:calc(100vh - 36px);overflow:hidden;padding:17px 20px 13px;background:var(--paper)}
+#map-sets[open]{display:flex;flex-direction:column;gap:11px}
+#map-sets :is(header,footer,h2),#map-set-save,#map-sets-list article{display:flex;align-items:center;gap:8px}
+#map-sets :is(header,footer){justify-content:space-between}
+#map-sets h2{margin:0;font-size:16px}
+#map-sets h2 svg{color:var(--accent);width:19px;height:19px}
+#map-sets p{margin:0;font-size:12px;color:var(--mute);line-height:1.5;overflow-wrap:anywhere}
+#map-set-save{width:100%;margin:0 0 4px}
+#map-set-name{flex:1;border:1px solid var(--line);background:var(--bg)}
+#map-sets-list{overflow:auto;min-height:40px;overscroll-behavior:contain;border-block:1px solid var(--line);outline-offset:-2px}
+#map-sets-list article{padding:12px 0;gap:4px}
+#map-sets-list article+article{border-top:1px solid var(--line)}
+#map-sets-list article>div{flex:1;min-width:0}
+#map-sets-list strong{font-weight:620;overflow-wrap:anywhere}
+#map-sets-list .quiet-button{font-size:12px;color:var(--mute)}
+#map-sets-list .map-set-apply{background:var(--accent-wash);color:var(--accent);padding-inline:11px}
+#map-sets-list .map-sets-empty{padding:26px 4px;text-align:center}
+.nav-list-heading{display:flex;justify-content:space-between;align-items:center;gap:3px;padding:8px 11px 4px 20px;min-height:37px;flex-wrap:wrap}
+.nav-list-heading #navigator-count{padding:0}
+:is(#copy-bookmarks,#backup-drafts){padding:3px 6px;font-size:11.5px;gap:4px}
+:is(#copy-bookmarks,#backup-drafts) svg{width:14px;height:14px}
+#map-sets [data-save-problem],#navigator [data-save-problem],#bookmark-form [data-save-problem]{color:var(--ink);background:var(--accent-wash);padding:4px 9px;border-radius:6px}
+#map-sets:has([data-save-problem]:not([hidden])) #map-sets-status,#navigator footer:has([data-save-problem]:not([hidden])) #navigator-hint,#bookmark-form:has([data-save-problem]:not([hidden])) .bookmark-local{display:none}
+#navigator footer:has([data-save-problem]:not([hidden])) .nav-keys{display:none}

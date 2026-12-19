@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>项目与聊天</title>
+<link rel="stylesheet" href="layout.css">
+<link rel="stylesheet" href="visual.css">
+<link rel="stylesheet" href="desktop.css">
+<link rel="stylesheet" href="workspace-panes.css">
+<link rel="stylesheet" href="navigator.css">
+<link rel="stylesheet" href="map-design.css">
+<link rel="stylesheet" href="discussion.css">
+<link rel="stylesheet" href="project.css">
+<link rel="stylesheet" href="project-chats.css">
+<script type="module" src="client.js"></script>
+</head>
+<body>
+<div class="frame" inert>
+  <aside id="workspace-sidebar" class="sidebar" aria-label="工作区导航">
+    <div class="sidebar-top">
+      <label class="sr" for="source">筛选会话来源</label>
+      <select id="source" class="source-filter"><option value="all">Codex 工作区</option><option value="codex">本机 Codex</option><option value="chatgpt">云端与远端</option></select>
+      <button type="button" class="sidebar-icon" id="sidebar-filter" title="只显示有聊天的项目" aria-label="只显示有聊天的项目" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 6h12M6.5 10h7M8.5 14h3"/></svg></button>
+      <button type="button" class="sidebar-icon" id="sidebar-search-toggle" title="搜索项目和聊天（⌘K）" aria-label="搜索项目和聊天" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8.6" cy="8.6" r="5"/><path d="m12.3 12.3 4 4"/></svg></button>
+      <button id="sidebar-all-sources" type="button" class="quiet-button" hidden>显示全部来源</button>
+    </div>
+    <div class="sidebar-search" id="sidebar-search" hidden>
+      <label class="sr" for="sidebar-query">搜索项目和聊天</label>
+      <input id="sidebar-query" type="search" placeholder="查找项目或聊天">
+      <p id="search-status" role="status"></p>
+    </div>
+    <nav class="sidebar-scroll" id="sidebar-scroll" aria-label="快捷入口、置顶与项目">
+        <button id="sidebar-map-selection" class="quiet-button" type="button" hidden></button>
+      <div class="quick" id="quick"></div>
+      <div id="sidebar-pinned" class="sidebar-section"></div>
+      <div id="sidebar-projects" class="sidebar-section" aria-label="项目"></div>
+      <div id="sidebar-recent" class="sidebar-section" aria-label="最近"></div>
+    </nav>
+    <div id="sidebar-account" class="sidebar-account">本机会话</div>
+  </aside>
+  <section class="right-pane" aria-label="当前聊天">
+<header class="titlebar">
+  <div class="where"><button id="sidebar-toggle" type="button" class="icon-button" aria-label="收起侧边栏" aria-expanded="true" aria-controls="workspace-sidebar" data-icon="panel"></button><div class="where-label"><div class="control-brand"><strong id="workspace-title">项目与聊天</strong><button id="control-entry" type="button" title="主控总览" aria-haspopup="dialog" hidden>主控</button></div><span id="thread-title"></span></div></div>
+  <nav class="switcher" aria-label="工作区视图">
+    <button id="chat-mode" title="聊天（⌘1）" type="button" aria-pressed="true" data-icon="chat"><span>聊天</span></button>
+    <button id="project-mode" title="项目点线（⌘2）" type="button" aria-pressed="false" data-icon="map"><span>点线</span></button>
+    <button id="map-mode" title="查看聊天回合（⌘3）" type="button" aria-pressed="false" data-icon="layers"><span>回合</span></button>
+  </nav>
+  <div class="title-actions" aria-label="聊天操作">
+    <button id="navigate-turns" class="icon-button" type="button" data-icon="layers" aria-label="回合导航、收藏与草稿" title="回合导航、收藏与草稿（⌘J）" aria-haspopup="dialog"></button>
+    <button id="find-chat" class="icon-button" type="button" data-icon="search" aria-label="查找本聊天" title="查找本聊天（⌘F）" hidden><span class="sr">查找</span></button>
+    <a id="original" class="icon-button" data-icon="external" aria-label="打开原聊天" title="打开原聊天" hidden><span class="sr">原聊天</span></a>
+    <button id="rename" class="icon-button" type="button" data-icon="edit" aria-label="改名" title="改名" hidden><span class="sr">改名</span></button>
+    <button id="loop" class="icon-button" type="button" data-icon="loop" aria-label="循环" title="循环" hidden><span class="sr">循环</span></button>
+    <button id="refresh" class="icon-button" type="button" data-icon="refresh" aria-label="刷新项目与聊天" title="刷新项目与聊天（⌘R）"><span class="sr">刷新</span></button>
+  </div>
+</header>
+<main class="workspace" data-mode="chat">
+    <div id="workspace-notices">
+      <div class="banner" id="status" role="status">正在连接本机会话记录…</div>
+      <div id="connection-warning" role="alert" hidden><span></span><button type="button" class="quiet-button" id="reconnect">重新连接</button></div>
+      <div id="save-warning" role="alert" hidden><span></span><button type="button" class="quiet-button" id="save-backup" title="另存所有草稿的文字、来源标题和附件名">另存草稿…</button><button type="button" class="quiet-button" id="save-retry">重试保存</button></div>
+    </div>
+    <section id="new-view" hidden aria-labelledby="new-heading">
+      <div class="new-summary">
+        <div class="new-icon" data-icon="edit" aria-hidden="true"></div>
+        <p id="new-project"></p>
+        <h2 id="new-heading">开始新聊天</h2>
+        <p id="new-explain">发送第一条消息后，这里会显示新对话。</p>
+        <nav aria-label="草稿导航">
+          <button id="new-back" class="quiet-button" type="button" data-icon="chat">回到上次聊天</button>
+          <button id="new-drafts" class="quiet-button" type="button" data-icon="layers">查看草稿</button>
+        </nav>
+      </div>
+    </section>
+    <section id="chat-view" class="view" aria-label="聊天">
+      <section id="startup-warning" aria-labelledby="startup-heading" hidden>
+        <div class="startup-options">
+          <div class="startup-symbol" data-icon="layers" aria-hidden="true"></div>
+          <h2 id="startup-heading" role="status"></h2>
+          <p>本机草稿和收藏仍可查看。重试不会发送消息。</p>
+          <nav aria-label="本机内容与恢复">
+            <button type="button" class="quiet-button" id="startup-drafts" data-icon="edit">查看草稿</button>
+            <button type="button" class="quiet-button" id="startup-saved" data-icon="bookmark">查看收藏</button>
+            <button type="button" class="send" id="startup-again" data-icon="refresh" hidden>重试加载</button>
+          </nav>
+        </div>
+      </section>
+      <section id="cloud-summary" class="cloud-summary" hidden></section>
+      <div class="history" id="history" tabindex="0" aria-label="已保存的对话">
+        <button id="older" class="quiet-button" type="button" hidden>读取更早的对话</button>
+        <div id="messages"></div>
+        <div id="located-history" hidden>
+          <div id="located-banner"><span>已定位到较早的回合</span><button id="located-latest" class="quiet-button" type="button">返回最新对话</button></div>
+          <div id="located-messages"></div>
+        </div>
+        <div id="history-submitted" class="submitted-message-host" hidden></div>
+        <article id="history-live" class="message live-assistant" hidden>
+          <h2>Codex <small><span id="history-live-status" role="status"></span><span id="history-live-elapsed" aria-hidden="true"></span></small></h2><div id="history-live-body" class="message-body"></div>
+        </article>
+      </div>
+      <button id="history-bottom" class="quiet-button" type="button" hidden>回到底部 ↓</button>
+    </section>
+    <section id="map-view" class="view map-view" aria-label="对话点线" hidden>
+      <div id="route-bar" class="route-zone">
+        <button id="route-list" class="quiet-button" type="button" data-icon="layers" aria-haspopup="dialog">主控总览<span id="route-total"></span><span data-icon="chevron-down"></span></button>
+        <button id="route-chats" class="quiet-button" type="button" data-icon="chat" aria-haspopup="dialog" title="选择本项目要显示的聊天">选聊天<span id="route-chat-count"></span></button>
+        <button id="route-chat-back" class="quiet-button" type="button" data-icon="arrow-left" hidden><span>返回所选</span></button>
+        <button id="route-branch" type="button" class="quiet-button" data-icon="map" aria-haspopup="dialog">开分支</button>
+        <button id="route-parallel" type="button" class="quiet-button" data-icon="layers" aria-haspopup="dialog">并行讨论</button>
+        <button id="route-sources" aria-label="关联原话" type="button" class="quiet-button" data-icon="chat" title="关联这个项目的聊天原话" aria-haspopup="dialog"><span>关联原话</span></button>
+        <button id="route-names" type="button" class="quiet-button" title="在图上显示或隐藏线名" aria-pressed="false">线名</button>
+        <div class="route-scale">
+          <button id="route-minus" type="button" class="icon-button" data-icon="minus" aria-label="缩小"></button>
+          <button id="route-percent" type="button" class="quiet-button" title="还原缩放">100%</button>
+          <button id="route-plus" type="button" class="icon-button" data-icon="plus" aria-label="放大"></button>
+          <button id="route-fit" type="button" class="icon-button" data-icon="fit" title="适合画布" aria-label="适合画布"></button>
+        </div>
+        <button id="route-options" class="icon-button" type="button" data-icon="sliders" title="点线显示和状态说明" aria-label="点线显示和状态说明"></button>
+      </div>
+      <div id="route-canvas" class="route-zone">
+        <div id="route-graph" tabindex="0" aria-label="项目点线。按方向键切换阶段，数字 1 和 2 放入槽位。按住空格或用中键拖动画布，滚轮缩放。">
+          <div id="route-world"></div>
+        </div>
+        <div id="route-tracks" role="group" aria-label="所选聊天。点开回合只查看原话，不改变项目主控。" hidden>
+          <div id="route-chat-rows"></div>
+          <div id="route-chat-scroll" hidden>
+            <button type="button" id="route-chat-up" class="icon-button" data-icon="chevron-up" aria-label="上面的聊天"></button>
+            <button type="button" id="route-chat-down" class="icon-button" data-icon="chevron-down" aria-label="下面的聊天"></button>
+          </div>
+        </div>
+      </div>
+      <div class="map-project-bar">
+        <button id="map-project-picker" class="quiet-button" type="button" aria-haspopup="dialog" data-icon="layers">同屏项目 <span id="map-project-count"></span> <span data-icon="chevron-down" aria-hidden="true"></span></button>
+        <span id="map-counts"></span>
+        <div class="map-buttons"><button id="map-dispatched" class="quiet-button" type="button" data-icon="inbox" aria-label="执行记录" title="执行记录" aria-haspopup="dialog" hidden><span>执行记录</span></button><button id="map-lane-undo" class="quiet-button" type="button" hidden>撤回移出</button><button id="map-more" class="quiet-button" type="button" hidden>更多线路</button><button id="map-peek-current" title="当前聊天未加入同屏，可临时查看已加载的讨论" class="quiet-button" data-icon="eye" type="button" hidden>临时看当前聊天</button><button id="map-older" title="读取更早的回合" class="quiet-button" type="button" hidden>更早回合</button></div>
+        <span id="map-drop-feedback" class="map-drop-feedback" role="status" hidden></span>
+        <div id="map-zoom" role="group" aria-label="回合画布缩放" hidden>
+          <button id="map-zoom-out" type="button" class="icon-button" data-icon="minus" aria-label="缩小画布" title="缩小画布"></button>
+          <button id="map-zoom-reset" type="button" class="quiet-button" title="恢复 100% 并定位当前回合">100%</button>
+          <button id="map-zoom-in" type="button" class="icon-button" data-icon="plus" aria-label="放大画布" title="放大画布"></button>
+          <button id="map-zoom-fit" type="button" class="quiet-button" data-icon="fit" aria-label="让线路适合画布" title="让线路适合画布"><span>适合画布</span></button>
+        </div>
+        <details id="map-appearance">
+          <summary class="icon-button" data-icon="sliders" title="画布显示" aria-label="画布显示" aria-controls="map-appearance-options"></summary>
+          <div id="map-appearance-options" role="group" aria-label="画布显示">
+            <div class="appearance-head"><strong>画布显示</strong><button type="button" class="quiet-button" id="map-look-default">恢复默认</button></div>
+            <label><input id="map-notes" type="checkbox" checked><span>线尾显示回合摘要</span></label>
+            <label><input id="map-grid" type="checkbox" checked><span>背景网点</span></label>
+            <label><input id="map-compact" type="checkbox"><span>紧凑行距</span></label>
+          </div>
+        </details>
+        <button type="button" class="icon-button" id="reset-panes" title="恢复默认布局" aria-label="恢复默认布局" data-icon="reset-panes"></button>
+      </div>
+      <div class="map" id="map" tabindex="0" aria-label="对话回合。拖动圆点放入槽位，滚轮缩放，按住空格拖动或用中键平移">
+        <span class="map-thread-drop-note" aria-hidden="true">松开添加聊天</span>
+        <div id="map-empty" hidden>
+          <button id="map-empty-pick" type="button" class="quiet-button" data-icon="plus" aria-haspopup="dialog">选择聊天</button>
+          <span>也可以把左栏的聊天拖到这里</span>
+        </div>
+        <div id="map-extent"><canvas id="map-canvas" aria-hidden="true"></canvas><div id="map-labels"></div><div id="map-world"><div id="map-hits"></div></div></div>
+      </div>
+      <div id="map-temporary" hidden><span role="status">临时查看</span><button id="map-temporary-close" type="button" class="quiet-button">退出临时查看</button></div>
+      <div id="map-lane-drop" role="status" hidden></div>
+      <div class="pane-split" id="map-split" role="separator" tabindex="0" aria-label="调整画布和回合详情的高度" aria-controls="map point-cards" aria-orientation="horizontal" title="上下拖动调整画布和回合详情 · 双击恢复"></div>
+      <div id="route-actions" class="route-zone">
+        <button type="button" id="route-home" class="quiet-button" title="回到主线的最新阶段" data-icon="map">主线</button>
+        <span id="route-path"></span>
+        <button type="button" id="route-status" class="quiet-button" title="更新阶段状态"></button>
+        <span id="route-notice" role="status"></span>
+        <button type="button" id="route-merge" class="quiet-button" data-icon="merge" title="主控会判断是否汇入，也可以直接告诉它">手动汇入</button>
+        <button type="button" id="route-advance" class="quiet-button" data-icon="arrow-right">下一阶段</button>
+        <button type="button" id="route-edit" class="icon-button" data-icon="edit" title="编辑当前阶段" aria-label="编辑当前阶段"></button>
+      </div>
+      <section id="route-detail" class="route-zone" tabindex="0" aria-label="阶段目标、当前问题与讨论"></section>
+      <div class="map-actions">
+        <strong class="pane-name" data-icon="chat">回合详情</strong>
+        <span id="map-description" role="status">每条线是一条聊天，圆点是已保存的对话回合。</span><span id="map-located" hidden>已定位到查找回合</span>
+        <div id="map-branch" class="topic-buttons" role="group" aria-label="讨论分支" hidden>
+          <button id="map-topic-action" type="button" class="quiet-button topic-action" data-icon="map" aria-haspopup="dialog" aria-controls="map-topics-dialog"><span class="topic-prompt" aria-live="polite" aria-atomic="true">添加分支</span></button>
+          <button id="map-topics" type="button" class="quiet-button topic-menu" aria-label="管理讨论分支与提醒" aria-haspopup="dialog" aria-controls="map-topics-dialog" title="管理讨论分支与提醒" hidden><span id="map-topics-count" class="topic-counter" hidden></span><span data-icon="chevron-down" aria-hidden="true"></span></button>
+        </div>
+        <button type="button" id="map-index" class="quiet-button" data-icon="search" title="查找画布上的回合（⌘J）" aria-haspopup="dialog">回合导航<kbd aria-hidden="true">⌘ J</kbd></button>
+      </div>
+      <div class="point-cards" id="point-cards" aria-label="回合信息" tabindex="0"></div>
+    </section>
+    <div class="pane-split" id="composer-split" role="separator" tabindex="0" aria-label="调整回合详情和输入区的高度" aria-controls="point-cards composer" aria-orientation="horizontal" title="上下拖动调整回合详情和输入区 · 双击恢复"></div>
+    <form class="composer" id="composer">
+      <div id="chat-branch" class="topic-buttons" role="group" aria-label="讨论分支" hidden>
+          <button id="chat-topic-action" type="button" class="quiet-button topic-action" data-icon="map" aria-haspopup="dialog" aria-controls="map-topics-dialog"><span class="topic-prompt" aria-live="polite" aria-atomic="true">添加分支</span></button>
+          <button id="chat-topics" type="button" class="quiet-button topic-menu" aria-label="管理讨论分支与提醒" aria-haspopup="dialog" aria-controls="map-topics-dialog" title="管理讨论分支与提醒" hidden><span id="chat-topics-count" class="topic-counter" hidden></span><span data-icon="chevron-down" aria-hidden="true"></span></button>
+        </div>
+      <div class="composer-overview">
+        <div id="route-box" class="route-zone">
+          <div id="route-slots" role="group" aria-label="放入阶段点"></div>
+          <span id="route-target" aria-live="polite"></span>
+          <button type="button" class="quiet-button" id="route-use-chat" hidden>接着聊</button>
+          <button class="quiet-button" id="execution-settings" type="button" aria-haspopup="dialog" aria-pressed="false" hidden>并行执行</button>
+          <button class="quiet-button" id="analysis-settings" type="button" aria-haspopup="dialog" hidden>并行分析</button>
+          <select id="route-mode" aria-label="协作方式">
+            <option value="original">原聊天</option>
+            <option value="focused" hidden>仅当前点 · 原聊天</option>
+            <option value="single">独立讨论</option>
+            <option value="left">左边借鉴右边</option>
+            <option value="right">右边借鉴左边</option>
+            <option value="both">两点协作讨论</option>
+            <option value="wait">等另一点回复</option>
+          </select>
+        </div>
+      <div id="slots" class="slots" hidden>
+        <div class="slot-group"><button class="socket" data-slot="0" aria-pressed="true" type="button" aria-label="左槽"><span data-icon="eye" aria-hidden="true"></span><i data-icon="eye" aria-hidden="true"></i></button><button class="slot-clear" data-clear-slot="0" type="button" title="移出左槽圆点" aria-label="移出左槽圆点" hidden>×</button></div>
+        <div class="slot-group"><button class="socket" data-slot="1" aria-pressed="false" type="button" aria-label="右槽"><span data-icon="eye" aria-hidden="true"></span><i data-icon="eye" aria-hidden="true"></i></button><button class="slot-clear" data-clear-slot="1" type="button" title="移出右槽圆点" aria-label="移出右槽圆点" hidden>×</button></div>
+        <span id="slot-feedback" class="sr" role="status"></span>
+      </div>
+      <p id="send-destination" class="send-destination" hidden></p>
+      <button type="button" id="send-references" class="quiet-button" aria-haspopup="dialog" hidden></button>
+      </div>
+      <div class="composer-notices">
+      <div id="send-live" class="send-live" aria-label="发送目标的正在生成回复" hidden></div>
+      <span id="composer-status" role="status" aria-live="polite" aria-atomic="true"></span>
+      <div class="continue-send-context">
+        <button id="continue-hub" type="button" class="quiet-button" hidden>在总控继续</button>
+        <span id="continue-send-hint" hidden></span>
+        <button id="writer-choice-open" type="button" class="quiet-button" hidden>处理占用</button>
+        <button id="writer-wait-cancel" type="button" class="quiet-button" hidden>取消等待</button>
+        <button id="continuation-create" type="button" class="quiet-button" hidden>带上下文新开并发送</button>
+        <button id="continuation-origin" type="button" class="quiet-button" hidden>返回原聊天</button>
+        <button id="view-saved-reply" type="button" class="quiet-button" hidden>查看回复</button>
+        <button id="continuation-child" type="button" class="quiet-button" hidden>打开接续聊天</button>
+      </div>
+      </div>
+      <div class="composer-card">
+      <button type="button" id="question-reply" class="route-zone quiet-button" hidden title="取消追问，保留草稿"></button>
+      <div id="draft-files" class="file-strip" aria-label="草稿附件" hidden></div>
+      <p id="attachment-feedback" class="attachment-feedback" role="status" hidden></p>
+      <label class="sr" for="draft">消息草稿</label>
+      <textarea id="draft" rows="3" placeholder="写下要继续讨论的内容…" disabled></textarea>
+      <div class="composer-footer">
+        <div class="composer-primary">
+          <button type="button" id="route-record" aria-label="记决定" data-icon="bookmark" class="route-zone quiet-button" title="只记录到这个阶段，不调用模型">记决定</button>
+          <button type="button" id="route-handoff" aria-label="带到聊天" data-icon="external" class="route-zone quiet-button" title="把当前阶段交给一条普通聊天，只带入草稿"><span>带到聊天</span></button>
+        <button type="button" id="add-attachments" class="quiet-button add-attachments" aria-label="添加附件" title="添加附件" data-icon="plus" hidden><span class="sr">添加附件</span></button>
+        <div id="model-picker" class="model-picker" hidden>
+          <label for="model">模型</label>
+          <select id="model"><option value="">Codex 默认</option></select>
+          <div class="reasoning-control"><label for="reasoning-effort">推理</label><select id="reasoning-effort"><option value="">跟随默认</option></select></div>
+          <button class="quiet-button" id="fast-speed" type="button" aria-pressed="false" data-icon="bolt"><span>快速</span></button>
+          <button class="icon-button" id="refresh-models" type="button" data-icon="refresh" aria-label="刷新模型目录" title="刷新模型目录"><span class="model-refresh-label">刷新模型</span></button>
+        </div>
+        </div>
+        <div class="composer-actions">
+        <button id="route-run" type="button" class="route-zone quiet-button" aria-haspopup="dialog" disabled>主控处理…</button>
+        <div id="handoff" class="handoff" hidden><button class="quiet-button" id="copy-draft" type="button">复制草稿</button></div>
+        <button class="quiet-button" type="button" id="restore-sent-draft" hidden>把原稿加入草稿</button><button class="quiet-button" type="button" id="check-create" hidden>核对首轮结果</button><button class="quiet-button" type="button" id="check-send" hidden>核对结果</button><button class="quiet-button" type="button" id="check-fork" hidden>核对新聊天</button><button class="quiet-button" type="button" id="stop-turn" hidden>停止生成</button><button class="send" id="send" type="submit" data-icon="arrow-up" aria-label="发送" title="发送（Enter）" disabled><span>发送</span></button>
+        </div>
+      </div>
+      </div>
+    </form>
+  </main>
+    <div id="route-tip" role="tooltip" hidden></div>
+    <dialog id="route-dialog" class="map-project-dialog discussion-sheet" aria-labelledby="route-title">
+      <form id="route-form">
+        <header><h2 id="route-title"></h2><button type="button" id="route-close" class="icon-button" data-icon="close" aria-label="关闭"></button></header>
+        <div id="route-fields"></div>
+        <footer><span id="route-hint" role="status"></span><button id="route-ok" type="submit" class="send">确认</button></footer>
+      </form>
+      <small data-save-problem hidden></small>
+    </dialog>
+    <dialog id="writer-dialog" class="map-project-dialog writer-dialog" aria-labelledby="writer-heading">
+      <header><h2 id="writer-heading">这次消息没有发出</h2></header>
+      <p id="writer-explanation"></p>
+      <p id="writer-choice-explanation"></p>
+      <div class="writer-buttons">
+        <button id="writer-create" class="send" type="button" hidden>带上下文新开并发送</button>
+        <button id="writer-existing" class="send" type="button" hidden>把原稿带到接续聊天</button>
+        <button id="writer-wait" class="quiet-button" type="button" hidden>等待原会话可发送</button>
+        <form method="dialog"><button class="quiet-button" autofocus>取消</button></form>
+      </div>
+    </dialog>
+    <dialog id="map-topics-dialog" class="map-project-dialog discussion-sheet" aria-labelledby="map-topics-heading">
+      <header><h2 id="map-topics-heading">讨论分支</h2><span class="sheet-count" id="map-topics-chat"></span>
+        <select id="topic-mode" aria-label="分支识别方式"><option value="auto">回合里自动标记</option><option value="ask">只提醒我</option><option value="manual">只手动添加</option></select>
+        <form method="dialog"><button class="quiet-button">完成</button></form></header>
+      <div id="map-topics-list" tabindex="0"></div>
+      <footer><span id="map-topics-hint" role="status"></span><button type="button" class="quiet-button" id="map-topics-undo" hidden>撤销</button></footer>
+      <small data-save-problem hidden></small>
+    </dialog>
+    <dialog id="map-dispatched-dialog" class="map-project-dialog discussion-sheet" aria-labelledby="map-dispatched-heading">
+      <header><h2 id="map-dispatched-heading">执行记录</h2><span class="sheet-count" id="map-dispatched-count"></span><form method="dialog"><button class="quiet-button">完成</button></form></header>
+      <input type="search" aria-label="搜索执行记录" placeholder="查找任务、来源聊天或回件" id="map-dispatched-find" autocomplete="off" autofocus>
+      <div id="map-dispatched-entries" tabindex="0"></div>
+      <button id="map-dispatched-restore" type="button" class="quiet-button" hidden>恢复已隐藏的任务</button>
+    </dialog>
+    <dialog id="send-reference-dialog" class="map-project-dialog reference-dialog" aria-labelledby="send-reference-heading">
+      <header><h2 id="send-reference-heading">随消息附上的回合参考</h2><form method="dialog"><button class="quiet-button">完成</button></form></header>
+      <p id="send-reference-destination"></p>
+      <div id="send-reference-preview" tabindex="0"></div>
+    </dialog>
+    <dialog id="map-project-dialog" class="map-project-dialog" aria-labelledby="map-project-heading">
+      <header><h2 id="map-project-heading">同屏项目</h2><button type="button" class="quiet-button" id="map-sets-open" data-icon="layers" aria-haspopup="dialog">线路组合</button><form method="dialog"><button class="quiet-button">完成</button></form></header>
+      <p>展开项目并勾选想显示的聊天。</p>
+      <input type="search" id="map-project-search" placeholder="搜索项目或聊天" aria-label="搜索项目或聊天">
+      <div id="map-project-options"></div>
+      <p id="map-project-empty" role="status" hidden></p>
+      <footer id="map-project-selection" role="status"></footer>
+    </dialog>
+    <dialog id="map-sets" aria-labelledby="map-sets-heading">
+      <header><h2 id="map-sets-heading" data-icon="layers">线路组合</h2>
+        <button id="map-sets-close" type="button" class="icon-button" aria-label="关闭线路组合" data-icon="close"></button>
+      </header>
+      <p id="map-sets-current"></p>
+      <form id="map-set-save">
+        <input id="map-set-name" type="text" required maxlength="40" autocomplete="off" autofocus placeholder="为当前组合命名" aria-label="线路组合名称">
+        <button class="send" type="submit">保存组合</button>
+      </form>
+      <div id="map-sets-list" tabindex="0"></div>
+      <footer>
+        <p id="map-sets-status" role="status">只切换同屏线路，槽位和草稿保持原样。</p>
+        <p data-save-problem role="alert" hidden></p>
+        <button id="map-sets-auto" class="quiet-button" type="button">跟随左栏项目</button>
+      </footer>
+    </dialog>
+    <dialog id="find-dialog" class="find-dialog" aria-label="查找本聊天">
+      <div class="find-header">
+        <div class="find-tabs" aria-label="查找范围">
+          <button id="find-messages-tab" class="quiet-button" type="button" aria-pressed="true">消息</button>
+          <button id="find-files-tab" class="quiet-button" type="button" aria-pressed="false">本聊天文件</button>
+        </div>
+        <button id="find-close" class="icon-button" data-icon="close" type="button" aria-label="关闭查找" title="关闭（Esc）"><span class="sr">关闭</span></button>
+      </div>
+      <form id="find-form" class="find-form">
+        <label for="find-query" class="sr">查找</label>
+        <input id="find-query" type="search" placeholder="在本聊天中查找" autocomplete="off" spellcheck="false">
+        <span id="find-count" aria-live="polite"></span>
+        <button id="find-prev" class="quiet-button" type="button" aria-label="上一个命中" title="上一个（Shift+Enter）">↑</button>
+        <button id="find-next" class="quiet-button" type="button" aria-label="下一个命中" title="下一个（Enter）">↓</button>
+      </form>
+      <div id="find-results" class="find-results" aria-label="查找结果"></div>
+      <p id="find-status" class="find-status" role="status" hidden></p>
+      <button id="find-more" class="quiet-button" type="button" hidden>更多结果</button>
+    </dialog>
+  </section>
+</div>
+<div id="tooltip" class="tooltip" role="tooltip" hidden><strong></strong><span></span></div>
+<dialog id="guide" aria-labelledby="guide-title">
+  <header>
+    <h2 id="guide-title" data-icon="panel">快捷键与操作指南</h2>
+    <form method="dialog"><button class="icon-button" aria-label="关闭操作指南" title="关闭（Esc）" data-icon="close" autofocus></button></form>
+  </header>
+  <div class="guide-columns" tabindex="0">
+    <section>
+      <h3 data-icon="search">查找与回访</h3>
+      <button type="button" data-guide-action="search">搜索项目和聊天<kbd>⌘ K</kbd></button>
+      <button type="button" data-guide-action="find">查本聊天历史<kbd>⌘ F</kbd></button>
+      <button type="button" data-guide-action="navigate">回合导航与草稿<kbd>⌘ J</kbd></button>
+      <button type="button" data-guide-action="bookmark">收藏当前回合<kbd>⌘ D</kbd></button>
+      <p>回合导航只查已加载的内容。用空格分隔关键词，用 ↑ ↓ 选择，回车定位。</p>
+    </section>
+    <section>
+      <h3 data-icon="layers">工作区</h3>
+      <button type="button" data-guide-action="chat-mode">返回聊天<kbd>⌘ 1</kbd></button>
+      <button type="button" data-guide-action="project-mode">项目点线<kbd>⌘ 2</kbd></button>
+      <button type="button" data-guide-action="map-mode">聊天回合<kbd>⌘ 3</kbd></button>
+      <button type="button" data-guide-action="sidebar-toggle">切换左栏<kbd>⌘ ＼</kbd></button>
+      <div>刷新项目、聊天和线路<kbd>⌘ R</kbd></div>
+      <p>点项目名旁的「主控」看各线进度和回件。独立议题用「开分支」。主控会判断是否汇入，也可以直接说「把这个结论汇入主线」。点菱形看回复或撤回。</p>
+    </section>
+    <section>
+      <h3 data-icon="map">移动与选点</h3>
+      <div>选择回合或相邻线路<kbd>← ↑ ↓ →</kbd></div>
+      <div>跳到线头或线尾<kbd>Home / End</kbd></div>
+      <div>放入左槽或右槽<kbd>1 / 2</kbd></div>
+      <p>滚轮缩放，空格加拖动平移。点线里选阶段即可切换主控焦点。回合里单击只看详情，拖到槽里才改变接收对象。</p>
+    </section>
+    <section>
+      <h3 data-icon="edit">写草稿</h3>
+      <div>本项目新建草稿<kbd>⌘ N</kbd></div>
+      <div>粘贴文字、图片或文件<kbd>⌘ V</kbd></div>
+      <div>换行<kbd>⇧ ↩</kbd></div>
+      <p>点线默认按回车发给标出的 Codex 原聊天，附上主线、路线和阶段名。独立讨论只保存在当前点。主控处理会先核对完整项目记录。</p>
+    </section>
+  </div>
+  <footer><span>点带箭头的操作即可打开</span><span>随时按 <kbd>⌘ /</kbd> 查看</span></footer>
+</dialog>
+<dialog id="navigator" aria-labelledby="navigator-label">
+  <header>
+    <h2 id="navigator-label" data-icon="layers">回合导航</h2>
+    <nav aria-label="导航范围">
+      <button type="button" data-scope="current" aria-pressed="true">当前画布</button>
+      <button type="button" data-scope="saved" aria-pressed="false">收藏</button>
+      <button type="button" data-scope="drafts" aria-pressed="false">草稿</button>
+    </nav>
+    <button type="button" class="icon-button" id="navigator-close" data-icon="close" aria-label="关闭回合导航" title="关闭（Esc）"></button>
+  </header>
+  <div class="nav-search">
+    <label for="navigator-query" data-icon="search"><span class="sr">筛选回合</span></label>
+    <input type="search" id="navigator-query" autocomplete="off" spellcheck="false" maxlength="180" autofocus aria-controls="navigator-list" role="combobox" aria-expanded="true" aria-autocomplete="list">
+    <select id="navigator-filter" aria-label="筛选状态"></select>
+  </div>
+  <div class="nav-body">
+    <div class="nav-list">
+      <div class="nav-list-heading"><span id="navigator-count" role="status"></span>
+        <button type="button" hidden id="backup-drafts" class="quiet-button" data-icon="file" title="将匹配草稿的文字、来源标题和附件名另存为纯文本">另存草稿…</button>
+        <button type="button" hidden id="copy-bookmarks" class="quiet-button" data-icon="copy" title="复制筛选后的名称、来源和备注">复制清单</button>
+      </div>
+      <div id="navigator-list" role="listbox" aria-label="匹配条目"></div>
+      <button class="quiet-button" type="button" id="navigator-more" hidden>显示更多</button>
+    </div>
+    <section aria-label="所选条目的内容" class="nav-side">
+      <div id="navigator-detail" tabindex="0"></div>
+      <div id="navigator-actions"></div>
+    </section>
+  </div>
+  <footer><span id="navigator-hint" role="status"></span><span data-save-problem role="alert" hidden></span><span class="nav-keys">↑ ↓ 选择　↩ 打开</span></footer>
+</dialog>
+<dialog id="bookmark-dialog" aria-labelledby="bookmark-title">
+  <form id="bookmark-form">
+    <header><h2 id="bookmark-title" data-icon="bookmark">收藏回合</h2><button type="button" id="bookmark-cancel" class="icon-button" data-icon="close" aria-label="取消"></button></header>
+    <p id="bookmark-source"></p>
+    <label for="bookmark-label">名称</label>
+    <input id="bookmark-label" type="text" maxlength="100" required autocomplete="off" autofocus>
+    <label for="bookmark-note">备注</label>
+    <textarea id="bookmark-note" maxlength="500" rows="4" placeholder="写下要记住的决定，或下次从哪里继续…"></textarea>
+    <label class="bookmark-flag"><input id="bookmark-pending" type="checkbox">待跟进</label>
+    <p class="bookmark-local">仅在本机保存，备注不会随消息发送。</p>
+    <p data-save-problem role="alert" hidden></p>
+    <footer>
+      <button type="button" id="bookmark-remove" class="quiet-button" hidden>移除收藏</button>
+      <button type="submit" class="send" id="bookmark-save">保存</button>
+    </footer>
+  </form>
+</dialog>
+<dialog id="media-dialog" aria-labelledby="media-title">
+  <div class="media-header"><strong id="media-title"></strong><button id="media-close" class="icon-button" type="button" data-icon="close" aria-label="关闭预览" title="关闭预览（Esc）"><span class="sr">关闭</span></button></div>
+  <div id="media-stage" class="media-stage"></div>
+  <p id="media-status" role="status"></p>
+  <div class="media-actions">
+    <button id="media-prev" class="quiet-button" type="button">上一张</button><span id="media-position"></span><button id="media-next" class="quiet-button" type="button">下一张</button>
+    <button id="media-zoom-out" class="quiet-button" type="button" aria-label="缩小">−</button><button id="media-zoom-reset" class="quiet-button" type="button" aria-label="恢复原比例">1×</button><button id="media-zoom-in" class="quiet-button" type="button" aria-label="放大">＋</button>
+    <button id="media-quicklook" class="quiet-button" type="button" hidden>系统预览</button><button id="media-open" class="quiet-button" type="button">打开文件</button>
+  </div>
+</dialog>
+<dialog id="rename-dialog" aria-labelledby="rename-heading">
+  <form id="rename-form">
+    <h2 id="rename-heading">聊天标题</h2>
+    <label class="sr" for="rename-title">聊天标题</label>
+    <input id="rename-title" maxlength="150" required>
+    <p id="rename-status" role="status"></p>
+    <div><button type="button" id="rename-close" class="quiet-button">取消</button><button type="submit" id="rename-save" class="quiet-button">保存</button></div>
+  </form>
+</dialog>
+<dialog id="loop-dialog" aria-labelledby="loop-heading">
+  <form id="loop-form">
+    <h2 id="loop-heading">循环</h2><p id="loop-target"></p><p id="loop-state" role="status"></p>
+    <fieldset id="loop-settings">
+      <label>方式<select id="loop-mode"><option value="refresh">同步目录 · 不调用模型</option><option value="send">按指令续聊</option></select></label>
+      <label>间隔（分钟）<input id="loop-interval" type="number" value="5" min="1" max="10080" required></label>
+      <label>最多执行<input id="loop-limit" type="number" value="3" min="1" max="999" required></label>
+      <div id="loop-send-fields" hidden>
+        <p id="loop-model"></p>
+        <label>每轮指令<textarea id="loop-prompt" maxlength="12000" rows="3"></textarea></label>
+        <label>回复含此文字便停止（可选）<input id="loop-stop-text" maxlength="200"></label>
+      </div>
+    </fieldset>
+    <p class="quiet">窗口运行时执行。暂停或停止只影响之后的轮次。</p>
+    <p id="loop-error" role="status"></p>
+    <div>
+      <button id="loop-close" class="quiet-button" type="button">关闭</button>
+      <button id="loop-pause" class="quiet-button" type="button" hidden>暂停</button>
+      <button id="loop-resume" class="quiet-button" type="button" hidden>恢复</button>
+      <button id="loop-stop" class="quiet-button" type="button" hidden>停止</button>
+      <button id="loop-start" class="send" type="submit">开始循环</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>
